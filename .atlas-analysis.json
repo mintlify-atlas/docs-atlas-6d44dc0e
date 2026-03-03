@@ -1,0 +1,152 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "FFXIVClientStructs",
+  "projectDescription": "C# library for reverse-engineered FFXIV native class structures and interop with game client code",
+  "theme": "aspen",
+  "primaryColor": "#5865F2",
+  "lightColor": "#7289DA",
+  "darkColor": "#4752C4",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/library-design",
+              "concepts/native-structs",
+              "concepts/signature-resolution",
+              "concepts/source-generators",
+              "concepts/memory-safety"
+            ]
+          },
+          {
+            "group": "Working with Native Code",
+            "pages": [
+              "native/member-functions",
+              "native/virtual-functions",
+              "native/static-addresses",
+              "native/string-handling",
+              "native/fixed-arrays",
+              "native/std-containers"
+            ]
+          },
+          {
+            "group": "Reverse Engineering",
+            "pages": [
+              "reverse-engineering/overview",
+              "reverse-engineering/ida-scripts",
+              "reverse-engineering/ghidra-scripts",
+              "reverse-engineering/data-yml",
+              "reverse-engineering/contributing"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/namespace-guide"
+            ]
+          },
+          {
+            "group": "Client",
+            "pages": [
+              "api/client/game",
+              "api/client/ui",
+              "api/client/system",
+              "api/client/graphics",
+              "api/client/network"
+            ]
+          },
+          {
+            "group": "Component",
+            "pages": [
+              "api/component/gui",
+              "api/component/excel",
+              "api/component/text"
+            ]
+          },
+          {
+            "group": "Interop",
+            "pages": [
+              "api/interop/attributes",
+              "api/interop/generators",
+              "api/interop/resolver"
+            ]
+          },
+          {
+            "group": "STD Library",
+            "pages": [
+              "api/std/containers",
+              "api/std/strings"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Developer Guide",
+        "groups": [
+          {
+            "group": "Contributing",
+            "pages": [
+              "dev/contributing",
+              "dev/adding-structs",
+              "dev/adding-functions",
+              "dev/signatures",
+              "dev/testing"
+            ]
+          },
+          {
+            "group": "Tools",
+            "pages": [
+              "dev/tools/interop-generator",
+              "dev/tools/c-exporter",
+              "dev/tools/excel-generator"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "1:1 memory layout structs for FFXIV native classes",
+    "Source-generated function pointers for native interop",
+    "Signature-based runtime address resolution",
+    "C++ STD library container wrappers",
+    "Comprehensive UI component definitions (AtkUnit system)",
+    "Reverse engineering database for IDA and Ghidra",
+    "Support for virtual functions and static singletons",
+    "String handling with UTF-8 conversion overloads"
+  ],
+  "publicApiSurface": [
+    "FFXIVClientStructs.FFXIV.Client.Game.Character",
+    "FFXIVClientStructs.FFXIV.Client.Game.ActionManager",
+    "FFXIVClientStructs.FFXIV.Client.UI.UIModule",
+    "FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase",
+    "FFXIVClientStructs.FFXIV.Client.System.Framework",
+    "FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject",
+    "FFXIVClientStructs.FFXIV.Client.UI.Agent.*",
+    "FFXIVClientStructs.FFXIV.Component.GUI.AtkResNode",
+    "FFXIVClientStructs.STD.StdVector<T>",
+    "FFXIVClientStructs.STD.StdMap<K,V>",
+    "FFXIVClientStructs.Interop.Resolver",
+    "FFXIVClientStructs.FFXIV.Client.Game.StatusManager",
+    "FFXIVClientStructs.FFXIV.Client.Game.InventoryManager",
+    "FFXIVClientStructs.FFXIV.Component.GUI.AtkComponentNode",
+    "FFXIVClientStructs.FFXIV.Client.Graphics.Scene.CharacterBase"
+  ]
+}
