@@ -1,0 +1,186 @@
+---
+title: "Member Functions"
+description: "Using the [MemberFunction] attribute to call non-virtual native class methods"
+---
+
+## Overview
+
+The `[MemberFunction]` attribute is used to define wrappers for non-virtual member functions and static functions in native FFXIV classes. The source generator creates function pointer wrappers that automatically handle the `this` pointer and null safety checks.
+
+## Attribute Definition
+
+<ParamField path="signature" type="string" required>
+  The signature pattern to locate the function in the game binary. Must use `??` for wildcard bytes and include 2 characters per byte.
+</ParamField>
+
+## Basic Usage
+
+Define a partial method with the `[MemberFunction]` attribute and the signature pattern:
+
+```csharp
+[MemberFunction("E8 ?? ?? ?? ?? C1 E7 0C")]
+public partial void AddEvent(
+    AtkEventType eventType, 
+    uint eventParam, 
+    AtkEventListener* listener,
+    AtkResNode* nodeParam, 
+    bool isGlobalEvent);
+```
+
+## Generated Code
+
+The source generator creates a wrapper that:
+
+1. Checks if the function pointer is null
+2. Automatically passes the `this` pointer as the first argument
+3. Forwards all other arguments to the native function
+
+```csharp
+public partial void AddEvent(
+    AtkEventType eventType, 
+    uint eventParam, 
+    AtkEventListener* listener, 
+    AtkResNode* nodeParam, 
+    bool isGlobalEvent)
+{
+    if (MemberFunctionPointers.AddEvent is null)
+    {
+        ThrowHelper.ThrowNullAddress(
+            "MemberFunctionPointers.AddEvent", 
+            "E8 ?? ?? ?? ?? C1 E7 0C");
+    }
+    MemberFunctionPointers.AddEvent(
+        (AtkResNode*)Unsafe.AsPointer(ref this), 
+        eventType, 
+        eventParam, 
+        listener, 
+        nodeParam, 
+        isGlobalEvent);
+}
+```
+
+## Calling Member Functions
+
+Call member functions just like regular C# methods:
+
+```csharp
+// Get a pointer to a native object
+var resNode = someAtkComponent->GetRootNode();
+
+// Call member function - the 'this' pointer is passed automatically
+resNode->AddEvent(
+    AtkEventType.MouseClick,
+    1,
+    listener,
+    nodeParam,
+    false);
+```
+
+## Static Functions
+
+Static functions work the same way, but don't pass a `this` pointer:
+
+```csharp
+[MemberFunction("E8 ?? ?? ?? ?? 48 8B F0 48 85 C0 74 51")]
+public static partial hkReferencedObject* LoadFromStream(
+    hkIstream* stream, 
+    hkSerializeUtil.ErrorDetails* errorDetails);
+```
+
+The generator detects the `static` modifier and omits the instance pointer:
+
+```csharp
+// Usage
+var result = hkSerializeUtil.LoadFromStream(stream, errorDetails);
+```
+
+## Return Values
+
+Member functions can return any unmanaged type:
+
+```csharp
+[MemberFunction("E8 ?? ?? ?? ?? 4C 8B E0 48 8B 4F")]
+public partial GameObjectId GetTargetId();
+
+// Usage
+var character = GetLocalPlayerCharacter();
+var targetId = character->GetTargetId();
+```
+
+## Examples from the Codebase
+
+### UI Component Methods
+
+From `AtkResNode.cs:176-205`:
+
+```csharp
+[MemberFunction("E8 ?? ?? ?? ?? 49 89 86 ?? ?? ?? ?? 45 33 C9")]
+public partial AtkComponentTreeList* GetAsAtkComponentTreeList();
+
+[MemberFunction("E8 ?? ?? ?? ?? BA FB 01 00 00 48 89 83")]
+public partial AtkComponentScrollBar* GetAsAtkComponentScrollBar();
+
+[MemberFunction("E8 ?? ?? ?? ?? 44 8D 7E")]
+public partial AtkComponentIcon* GetAsAtkComponentIcon();
+```
+
+### Character Methods
+
+From `Character.cs:98`:
+
+```csharp
+[MemberFunction("E8 ?? ?? ?? ?? 4C 8B E0 48 8B 4F")]
+public partial GameObjectId GetTargetId();
+```
+
+### Havok Animation
+
+From `hkaPose.cs:33-84`:
+
+```csharp
+[MemberFunction("40 53 48 83 EC 20 4C 89 01 33 C0")]
+public partial void Ctor1(hkaSkeleton* skeleton);
+
+[MemberFunction("40 53 48 83 EC 30 4C 89 01")]
+public partial void Ctor2(hkaSkeleton* skeleton, byte* buffer);
+
+[MemberFunction("E8 ?? ?? ?? ?? 48 8B 4C 24 ?? 48 8B D0 E8 ?? ?? ?? ?? 48 83 C4 20")]
+public partial hkaPose* Clone();
+```
+
+## Best Practices
+
+<Warning>
+Always mark the struct `unsafe` and `partial` when using member function attributes.
+</Warning>
+
+<Tip>
+Use descriptive method names that match the game's internal naming when known from RTTI data.
+</Tip>
+
+### Signature Patterns
+
+- Use specific bytes where possible to ensure unique matches
+- Wildcard patterns (`??`) should be minimal but sufficient
+- Test signatures across game versions when possible
+
+### Method Declarations
+
+```csharp
+// Good - clear parameter names and types
+[MemberFunction("E8 ?? ?? ?? ?? C1 E7 0C")]
+public partial void AddEvent(
+    AtkEventType eventType,
+    uint eventParam,
+    AtkEventListener* listener);
+
+// Avoid - unclear parameter names
+[MemberFunction("E8 ?? ?? ?? ?? C1 E7 0C")]
+public partial void DoThing(int a, uint b, void* c);
+```
+
+## See Also
+
+- [Virtual Functions](/native/virtual-functions) - For virtual member functions
+- [Static Addresses](/native/static-addresses) - For singleton instances
+- [String Handling](/native/string-handling) - For functions with C string parameters

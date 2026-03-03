@@ -1,0 +1,286 @@
+---
+title: Installation
+description: Add FFXIVClientStructs to your C# project
+---
+
+## Prerequisites
+
+Before installing FFXIVClientStructs, ensure your project meets these requirements:
+
+<CardGroup cols={2}>
+  <Card title=".NET 10.0" icon="code">
+    Target framework must be .NET 10.0 or higher
+  </Card>
+  <Card title="Unsafe Code" icon="triangle-exclamation">
+    Your project must allow unsafe code blocks
+  </Card>
+  <Card title="C# Preview" icon="flask">
+    Language version set to `preview` for latest features
+  </Card>
+  <Card title="Runtime Marshalling" icon="ban">
+    Disable runtime marshalling for direct interop
+  </Card>
+</CardGroup>
+
+## Installation Methods
+
+<Tabs>
+  <Tab title="For Dalamud Plugins">
+    If you're developing a Dalamud plugin, FFXIVClientStructs is **already included** and initialized for you.
+
+    <Steps>
+      <Step title="Reference the library">
+        Simply add a reference to FFXIVClientStructs in your plugin project:
+
+        ```xml YourPlugin.csproj
+        <ItemGroup>
+          <Reference Include="FFXIVClientStructs">
+            <HintPath>$(DalamudLibPath)FFXIVClientStructs.dll</HintPath>
+            <Private>false</Private>
+          </Reference>
+        </ItemGroup>
+        ```
+      </Step>
+
+      <Step title="Start using it">
+        Dalamud automatically initializes the library, so you can start using it immediately:
+
+        ```csharp YourPlugin.cs
+        using FFXIVClientStructs.FFXIV.Client.System.Framework;
+
+        public class YourPlugin : IDalamudPlugin {
+            public void Initialize() {
+                unsafe {
+                    var framework = Framework.Instance();
+                    // Framework is already initialized!
+                }
+            }
+        }
+        ```
+
+        <Note>
+          No signature resolution initialization needed - Dalamud handles this for you!
+        </Note>
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Standalone / Local Copy">
+    If you're using FFXIVClientStructs outside of Dalamud or with a local copy, you need to manually initialize signature resolution.
+
+    <Steps>
+      <Step title="Configure your project file">
+        Update your `.csproj` file with the required properties:
+
+        ```xml YourProject.csproj
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <TargetFramework>net10.0</TargetFramework>
+            <LangVersion>preview</LangVersion>
+            <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+            <ImplicitUsings>enable</ImplicitUsings>
+            <Nullable>enable</Nullable>
+            <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
+          </PropertyGroup>
+
+          <ItemGroup>
+            <!-- Add your reference to FFXIVClientStructs here -->
+          </ItemGroup>
+        </Project>
+        ```
+
+        <Warning>
+          `DisableRuntimeMarshalling` is required - all types must be blittable for direct memory mapping
+        </Warning>
+      </Step>
+
+      <Step title="Initialize signature resolution">
+        Before using any FFXIVClientStructs types, initialize the resolver once at startup:
+
+        ```csharp Program.cs
+        using FFXIVClientStructs.Interop.Generated;
+        using InteropGenerator.Runtime;
+
+        unsafe {
+            // Initialize the resolver
+            Resolver.GetInstance.Setup();
+            Addresses.Register();
+            Resolver.GetInstance.Resolve();
+        }
+        ```
+
+        <Note>
+          This initialization resolves all function signatures and static addresses at runtime
+        </Note>
+      </Step>
+
+      <Step title="Optional: Configure caching">
+        For faster startup times on subsequent runs, use signature caching:
+
+        ```csharp Advanced Setup
+        using FFXIVClientStructs.Interop.Generated;
+        using InteropGenerator.Runtime;
+        using System.IO;
+
+        unsafe {
+            // Setup with signature cache
+            var cacheFile = new FileInfo("signature_cache.json");
+            var gameVersion = "6.58"; // Current game version
+
+            Resolver.GetInstance.Setup(
+                searchBase: null,              // Use default
+                searchKey: gameVersion,        // Version key for cache
+                cacheFile: cacheFile          // Cache file location
+            );
+            Addresses.Register();
+            Resolver.GetInstance.Resolve();
+        }
+        ```
+
+        The cache file stores resolved addresses per game version, making subsequent launches nearly instant.
+      </Step>
+
+      <Step title="Advanced: Use Dalamud's module copy">
+        If you're using a local copy within a Dalamud plugin, you can scan Dalamud's unmodified copy of the game binary:
+
+        ```csharp Plugin with Local Copy
+        using Dalamud.Plugin.Services;
+        using FFXIVClientStructs.Interop.Generated;
+        using InteropGenerator.Runtime;
+
+        public class YourPlugin : IDalamudPlugin {
+            public YourPlugin(ISigScanner sigScanner) {
+                unsafe {
+                    // Use Dalamud's pristine module copy
+                    var searchBase = (void*)sigScanner.SearchBase;
+                    
+                    Resolver.GetInstance.Setup(searchBase);
+                    Addresses.Register();
+                    Resolver.GetInstance.Resolve();
+                }
+            }
+        }
+        ```
+
+        <Note>
+          This avoids scanning a binary that may have been modified by active hooks from other plugins
+        </Note>
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Project Configuration Details
+
+### Required PropertyGroup Settings
+
+```xml Explanation
+<PropertyGroup>
+  <!-- Target .NET 10.0 for latest C# features -->
+  <TargetFramework>net10.0</TargetFramework>
+  
+  <!-- Preview language features for function pointers and generators -->
+  <LangVersion>preview</LangVersion>
+  
+  <!-- Required for pointer operations -->
+  <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  
+  <!-- CRITICAL: Disables automatic marshalling for direct memory mapping -->
+  <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
+  
+  <!-- Recommended for cleaner code -->
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Nullable>enable</Nullable>
+</PropertyGroup>
+```
+
+### Understanding Setup Parameters
+
+The `Setup()` method accepts three optional parameters:
+
+```csharp Setup Signature
+void Setup(
+    void* searchBase = null,        // Pointer to FFXIV module in memory
+    string? searchKey = null,        // Version key for cache lookup
+    FileInfo? cacheFile = null      // Path to signature cache JSON
+)
+```
+
+<ParamField path="searchBase" type="void*" default="null">
+  Pointer to a copy of the FFXIV module in memory. If null, scans the active game process. Use Dalamud's `SigScanner.SearchBase` to scan an unmodified copy.
+</ParamField>
+
+<ParamField path="searchKey" type="string" default="null">
+  Version identifier for cache lookups. Typically the game version (e.g., "6.58"). Must match across runs to reuse cached signatures.
+</ParamField>
+
+<ParamField path="cacheFile" type="FileInfo" default="null">
+  Path to a JSON file for caching resolved signatures. Subsequent runs with the same version will load addresses from cache instead of scanning.
+</ParamField>
+
+## Verification
+
+After installation, verify everything works:
+
+```csharp Test.cs
+using FFXIVClientStructs.FFXIV.Client.System.Framework;
+using System;
+
+unsafe {
+    var framework = Framework.Instance();
+    if (framework != null) {
+        Console.WriteLine($"Framework found at: {(nint)framework:X}");
+        Console.WriteLine($"Frame counter: {framework->FrameCounter}");
+        Console.WriteLine("FFXIVClientStructs is working!");
+    } else {
+        Console.WriteLine("ERROR: Framework instance is null");
+        Console.WriteLine("Check that you're running this while FFXIV is active");
+    }
+}
+```
+
+<Note>
+  The game must be running for signature resolution to work. All signatures scan the active FFXIV process memory.
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="NullReferenceException when calling functions">
+    This usually means signature resolution failed. Check that:
+    1. You called `Setup()`, `Register()`, and `Resolve()` in order
+    2. The game is running when you initialize
+    3. Your game version matches the library version
+  </Accordion>
+
+  <Accordion title="Cannot use pointer types">
+    Ensure `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>` is set in your project file and you're using `unsafe` blocks or methods.
+  </Accordion>
+
+  <Accordion title="Type marshalling errors">
+    Add `<DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>` to your project file. All FFXIVClientStructs types are unmanaged and cannot use automatic marshalling.
+  </Accordion>
+
+  <Accordion title="Signature resolution is slow">
+    Use the signature cache feature with a `FileInfo` parameter in `Setup()`. The first run will be slow, but subsequent runs with the same game version will be nearly instant.
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card
+    title="Quick Start Guide"
+    icon="rocket"
+    href="/quickstart"
+  >
+    Learn the basics with practical examples
+  </Card>
+  <Card
+    title="Back to Introduction"
+    icon="arrow-left"
+    href="/introduction"
+  >
+    Return to the overview
+  </Card>
+</CardGroup>
